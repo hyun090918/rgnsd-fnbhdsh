@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>대통령 키우기</title>
+  <style>:root{
+  --idle-width: 375px;   /* idle 1.5x */
+  --typing-width: 250px; /* typing unchanged */
+}
+
+
+    /* Overall page and background style */
+    body {
+        background-color: #f5f5f5; /* Light gray background */
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        color: #333;
+        font-family: Arial, sans-serif;
+    }
+
+    /* Game container and UI card style */
+    .game-container {
+      width: 90%;
+      max-width: 1200px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background-color: #ffffff;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+      position: relative;
+    }
+
+    /* Game area (where you click to earn money) */
+    #game-area {
+        width: 100%;
+        height: 500px;
+        background-image: url('./images/adsf.jpg');
+        background-size: cover;
+        background-position: center;
+        border-radius: 10px;
+        position: relative;
+        overflow: hidden;
+        cursor: pointer;
+    }
+
+    /* 캐릭터 이미지 스타일 */
+    .character-image {
+        position: absolute;
+        bottom: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: var(--idle-width);
+        height: auto;
+        animation: idle 3s ease-in-out infinite;
+    }
+
+    /* 건물 아이콘 스타일 */
+    .building-icon {
+        position: absolute;
+        width: 120px;
+        height: 120px;
+        background-size: cover;
+        background-position: center;
+        border-radius: 8px;
+        border: 2px solid #fff;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        opacity: 0;
+        transition: opacity 0.5s ease-in-out;
+    }
+
+    .building-0 {
+        bottom: 20px;
+        left: 40px;
+        background-image: url('./images/qwer-removebg-preview.png');
+    }
+    .building-1 {
+        bottom: 20px;
+        right: 40px;
+        background-image: url('./images/R-cropped.png');
+    }
+    .building-2 {
+        bottom: 220px;
+        left: 120px;
+        background-image: url('./images/R__1_-removebg-preview.png');
+    }
+    .building-3 {
+        bottom: 220px;
+        right: 120px;
+        background-image: url('./images/3700.png_860-removebg-preview.png');
+    }
+    
+    /* 클릭 수입 표시를 위한 플로팅 텍스트 스타일 */
+    .click-income-text {
+        position: absolute;
+        font-size: 2em;
+        font-weight: bold;
+        color: #5cb85c; /* 초록색 */
+        pointer-events: none; /* 클릭 이벤트가 통과하도록 설정 */
+        animation: fadeOutUp 1s forwards; /* 위로 이동하며 사라지는 애니메이션 */
+        white-space: nowrap; /* 텍스트 줄 바꿈 방지 */
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+    }
+    
+    /* 건물 초당 수입 표시를 위한 텍스트 스타일 */
+    .building-income-text {
+        position: absolute;
+        top: -20px; /* 건물 위로 위치 조정 */
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 1em;
+        font-weight: bold;
+        color: #5cb85c; /* 초록색 */
+        background-color: rgba(255, 255, 255, 0.8);
+        padding: 2px 5px;
+        border-radius: 5px;
+        white-space: nowrap;
+        opacity: 0;
+        transition: opacity 0.3s ease-in-out;
+    }
+    
+    /* 플로팅 텍스트 애니메이션 키프레임 */
+    @keyframes fadeOutUp {
+        0% {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        100% {
+            opacity: 0;
+            transform: translateY(-50px);
+        }
+    }
+    
+    /* 상태 패널 스타일 */
+    #status-panel {
+      width: 100%;
+      background-color: #e8e8e8;
+      padding: 15px;
+      margin-top: 20px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      display: flex;
+      justify-content: space-around;
+      text-align: center;
+      color: #333;
+    }
+    
+    #status-panel p {
+      margin: 0;
+      font-size: 1.1em;
+    }
+
+    /* 이벤트 메시지 스타일 */
+    #event-message {
+        position: fixed;
+        top: 20px;
+        width: 80%;
+        background-color: rgba(255, 255, 255, 0.9);
+        color: #333;
+        padding: 10px;
+        border-radius: 8px;
+        font-weight: bold;
+        text-align: center;
+        opacity: 0;
+        transition: opacity 0.5s ease-in-out;
+        z-index: 9999;
+    pointer-events: none; }
+
+    /* 탭 메뉴 스타일 */
+    .tab-container {
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        margin: 20px 0 10px 0;
+        flex-wrap: wrap; /* 탭이 많아지면 줄바꿈 처리 */
+    }
+
+    .tab-button {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 10px 10px 0 0;
+        background-color: #f0f0f0;
+        color: #333;
+        cursor: pointer;
+        font-weight: bold;
+        transition: background-color 0.3s;
+        margin: 0 2px;
+    }
+
+    .tab-button.active {
+        background-color: #d9534f;
+        color: #fff;
+    }
+    
+    .tab-content {
+        width: 100%;
+        display: none;
+    }
+
+    .tab-content.active {
+        display: block;
+    }
+    
+    /* 상점 및 기부 탭 공통 스타일 */
+    .menu-section {
+      width: 100%;
+      background-color: #ffffff;
+      border: 2px solid #e0e0e0;
+      padding: 15px;
+      margin: 0 0 20px 0;
+      border-radius: 8px;
+    }
+    
+    .menu-section h2 {
+      margin-top: 0;
+      color: #333;
+    }
+    
+    .menu-item {
+      border-bottom: 1px solid #e0e0e0;
+      padding: 10px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-align: left;
+    }
+    
+    .menu-item:last-child {
+      border-bottom: none;
+    }
+    
+    .menu-item p {
+      margin: 0;
+    }
+
+    .stock-item {
+        border-bottom: 1px solid #e0e0e0;
+        padding: 10px 0;
+    }
+    
+    .stock-info {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 10px;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+    .stock-chart-container {
+        position: relative;
+    }
+    .stock-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        justify-content: flex-end;
+    }
+    
+    .stock-actions input[type="number"] {
+        width: 60px;
+        padding: 5px;
+        border-radius: 5px;
+        border: 1px solid #ccc;
+    }
+
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 20px;
+      background-color: #5cb85c; /* 초록색 버튼 */
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: bold;
+      transition: background-color 0.3s, transform 0.2s, box-shadow 0.2s;
+    }
+    
+    button:hover {
+      background-color: #4cae4c;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+    
+    button:disabled {
+      background-color: #ccc;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+    
+    #election-button {
+      background-color: #d9534f; /* 빨간색 버튼 */
+      width: 100%;
+      padding: 15px;
+      font-size: 1.2em;
+    }
+
+    #election-button:hover {
+      background-color: #c9302c;
+    }
+    
+    .buy-btn, .sell-btn {
+        padding: 8px 15px;
+        font-size: 12px;
+    }
+
+    .assassinate-button {
+        background-color: #333;
+        color: white;
+    }
+
+    .assassinate-button:hover {
+        background-color: #111;
+    }
+
+    /* 주식 그래프 스타일 */
+    .stock-chart {
+        width: 100%;
+        height: 100px;
+        background-color: #f0f0f0;
+        border: 1px solid #ccc;
+        margin-top: 10px;
+        border-radius: 5px;
+    }
+    
+    /* 결과 팝업 스타일 */
+    #result-popup {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+    }
+    
+    .popup-content {
+      background-color: #fff;
+      padding: 30px;
+      border-radius: 10px;
+      text-align: center;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+      animation: fadeIn 0.5s ease-out;
+      color: #333;
+    }
+
+    /* 뉴스 팝업 스타일 */
+    #news-popup {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 15;
+    }
+
+    .news-popup-content {
+      background-color: #fff;
+      padding: 30px;
+      border-radius: 10px;
+      text-align: center;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+      animation: fadeIn 0.5s ease-out;
+      color: #333;
+      width: 80%;
+      max-width: 600px;
+      line-height: 1.6;
+    }
+
+    .news-list {
+        list-style-type: none;
+        padding: 0;
+        margin-top: 20px;
+    }
+
+    .news-item {
+        border-bottom: 1px solid #eee;
+        padding: 10px 0;
+        text-align: left;
+    }
+
+    .news-item:last-child {
+        border-bottom: none;
+    }
+    
+    /* 토론 알림 팝업 스타일 */
+    #debate-popup {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 20;
+    }
+
+    /* 스캔들 알림 팝업 스타일 */
+    #scandal-popup {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 20;
+    }
+    
+    .debate-popup-content, .scandal-popup-content {
+      background-color: #fff;
+      padding: 30px;
+      border-radius: 10px;
+      text-align: center;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+      animation: fadeIn 0.5s ease-out;
+      color: #333;
+    }
+
+    .debate-popup-content button, .scandal-popup-content button {
+        margin: 5px;
+    }
+
+    .button-container {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 20px;
+    }
+
+    .accept-btn, .resolve-btn {
+        background-color: #5cb85c;
+    }
+
+    .deny-btn, .ignore-btn {
+        background-color: #d9534f;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.8); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    
+    @keyframes idle {
+        0% { transform: translate(-50%, 0); }
+        50% { transform: translate(-50%, -5px); }
+        100% { transform: translate(-50%, 0); }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  
+    /* Cooldown badge & disabled state */
+    .cooldown-badge{ display:inline-block; padding:2px 8px; border-radius:12px; background:#f0f0f0; font-size:12px; }
+    .news-channel .news-view-btn:disabled { background:#ccc; cursor:not-allowed; }
+
+    /* Tabs above game area */
+    .tab-container{ position:relative; z-index:50; pointer-events:auto; }
+    #game-area{ position:relative; z-index:1; }
+
+    /* Popups above everything */
+    .popup{ z-index:1000; }
+
+    /* Assistant row & icons (icons below popups) */
+    .assistant-row{ position:absolute; top:10px; left:0; right:0; display:flex; justify-content:space-evenly; gap:8px; pointer-events:none; z-index:10; }
+    .assistant-icon{ position:relative; width:72px; height:72px; border-radius:10px; background-size:cover; background-position:center; border:none; box-shadow:none; pointer-events:none; will-change: transform; }
+    .assistant-kim-chunbae{ background-image:url('./images/qpalzm.png'); background-color:#e0f7fa;}
+    .assistant-kim-deokbae{ background-image:url('./images/qwer.png'); background-color:#e8f5e9;}
+    .assistant-kim-deokbong{ background-image:url('./images/tyr.png'); background-color:#f3e5f5;}
+    .assistant-kim-chundeok{ background-image:url('./images/saf.png'); background-color:#fff3e0;}
+
+    /* Assistant item layout */
+    .assistant-item{ align-items:flex-start; gap:12px; }
+    .assistant-item .assistant-info{ display:flex; flex-direction:column; gap:4px; }
+    .assistant-item .assistant-price, .assistant-item .assistant-income{ white-space:nowrap; }
+
+    /* Income bubble below the icon */
+    .assistant-income-bubble{
+      position:absolute; top:74px; left:50%; transform:translateX(-50%);
+      font-size:12px; font-weight:700; color:#00c853; text-shadow:0 1px 0 rgba(0,0,0,0.2);
+      opacity:0; animation: income-drop 0.8s ease-out forwards; pointer-events:none; white-space:nowrap; z-index:40;
+    }
+    @keyframes income-drop{
+      0%{ transform: translate(-50%, 0); opacity: 0; }
+      20%{ opacity: 1; }
+      100%{ transform: translate(-50%, 18px); opacity: 0; }
+    }
+    @keyframes nudge{
+  0%{ transform: translateY(0) scale(1); }
+  35%{ transform: translateY(-6px) scale(1.02); }
+  100%{ transform: translateY(0) scale(1); }
+}
+
+    .assistant-icon.nudge{ animation: nudge 0.32s ease-out; will-change: transform; }
+
+
+/* --- modal backdrop & dim menus when popup open --- */
+.modal-backdrop{ position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:990; display:none; }
+body.modal-open .modal-backdrop{ display:block; }
+/* Dim and disable only the status panel and tab bar (menus) */
+body.modal-open #status-panel,
+body.modal-open .tab-container{ filter:brightness(0.8); pointer-events:none; }
+/* Ensure popups stay bright & on top */
+#result-popup, #news-popup, #debate-popup, #scandal-popup{ z-index:1200; pointer-events:auto; }
+
+/* character nudge when clicked */
+.character-image.nudge{ animation: nudge-char 0.22s ease-out; }
+
+@keyframes nudge-char{
+  0%{ transform: translateX(-50%) translateY(0) scale(1); }
+  35%{ transform: translateX(-50%) translateY(-6px) scale(1.02); }
+  100%{ transform: translateX(-50%) translateY(0) scale(1); }
+}
+
+.character-image.typing{ width: var(--typing-width); }
+</style>
+
+</head>
+<body>
+  <div class="game-container">
+    <div id="game-area">
+      <!-- 이벤트 메시지가 표시되는 영역 -->
+      <div id="event-message"></div>
+      
+      <!-- 캐릭터 이미지 -->
+      <img src="./images/8211.png_860-removebg-preview.png" alt="캐릭터 이미지" class="character-image">
+      
+      <!-- 건물이 구매되면 표시되는 영역 -->
+      <div id="building-0" class="building-icon building-0">
+          <!-- 건물 초당 수입 표시 -->
+          <span class="building-income-text"></span>
+      </div>
+      <div id="building-1" class="building-icon building-1">
+          <span class="building-income-text"></span>
+      </div>
+      <div id="building-2" class="building-icon building-2">
+          <span class="building-income-text"></span>
+      </div>
+      <div id="building-3" class="building-icon building-3">
+          <span class="building-income-text"></span>
+      </div>
+      <div id="assistant-row" class="assistant-row"></div>
+</div>
+
+    <!-- 상태 패널 -->
+    <section id="status-panel">
+      <p>현재 돈: <span id="current-money">0</span> 원</p>
+      <p>클릭당 수입: <span id="click-income">100</span> 원</p>
+      <p>초당 수입: <span id="income-per-second">0</span> 원 <span id="income-cap-status"></span></p>
+      <p>대통령 당선 확률: <span id="win-probability">0</span> %</p>
+    </section>
+
+    <!-- 탭 메뉴 -->
+    <div class="tab-container">
+      <button class="tab-button active" data-tab="shop-tab">부동산 상점</button>
+      <button class="tab-button" data-tab="assistant-tab">비서</button>
+      <button class="tab-button" data-tab="donate-tab">기부하기</button>
+      <button class="tab-button" data-tab="broadcast-tab">홍보하기</button>
+      <button class="tab-button" data-tab="stock-tab">주식</button>
+      <button class="tab-button" data-tab="news-menu-tab">뉴스</button>
+    </div>
+    
+    <!-- 부동산 상점 탭 콘텐츠 -->
+    <section id="shop-tab" class="tab-content active menu-section">
+      <h2>부동산 상점</h2>
+      <div class="menu-item" data-index="0">
+        <p>원룸</p>
+        <p>가격: <span class="item-price">10,000</span> 원</p>
+        <p>클릭/초당 수입 증가: <span class="item-income-increase">100</span> 원 / <span class="item-income">100</span> 원</p>
+        <button class="buy-button">구매</button>
+      </div>
+      <div class="menu-item" data-index="1">
+        <p>아파트</p>
+        <p>가격: <span class="item-price">50,000</span> 원</p>
+        <p>클릭/초당 수입 증가: <span class="item-income-increase">500</span> 원 / <span class="item-income">500</span> 원</p>
+        <button class="buy-button">구매</button>
+      </div>
+      <div class="menu-item" data-index="2">
+        <p>상가 건물</p>
+        <p>가격: <span class="item-price">200,000</span> 원</p>
+        <p>클릭/초당 수입 증가: <span class="item-income-increase">2,000</span> 원 / <span class="item-income">2,000</span> 원</p>
+        <button class="buy-button">구매</button>
+      </div>
+      <div class="menu-item" data-index="3">
+        <p>고층 빌딩</p>
+        <p>가격: <span class="item-price">1,000,000</span> 원</p>
+        <p>클릭/초당 수입 증가: <span class="item-income-increase">10,000</span> 원 / <span class="item-income">10,000</span> 원</p>
+        <button class="buy-button">구매</button>
+      </div>
+    
+    </section>
+
+    <!-- 비서 탭 콘텐츠 -->
+    <section id="assistant-tab" class="tab-content menu-section">
+      <h2>비서</h2>
+      <div class="menu-item assistant-item" data-id="kim-chunbae" data-cost="1000000" data-income="10000">
+        <div class="assistant-info">
+          <p><b>김춘배</b></p>
+          <p>가격: <span class="assistant-price">1,000,000</span> 원</p>
+          <p>초당 수입 증가: <span class="assistant-income">10,000</span> 원</p>
+        
+          <p>고정 당선 확률: <span class="assistant-floor">1.0</span> %</p></div>
+        <button class="assistant-buy-button">구매</button>
+      </div>
+      <div class="menu-item assistant-item" data-id="kim-deokbae" data-cost="5000000" data-income="25000">
+        <div class="assistant-info">
+          <p><b>김덕배</b></p>
+          <p>가격: <span class="assistant-price">5,000,000</span> 원</p>
+          <p>초당 수입 증가: <span class="assistant-income">25,000</span> 원</p>
+        
+          <p>고정 당선 확률: <span class="assistant-floor">3.0</span> %</p></div>
+        <button class="assistant-buy-button">구매</button>
+      </div>
+      <div class="menu-item assistant-item" data-id="kim-deokbong" data-cost="10000000" data-income="50000">
+        <div class="assistant-info">
+          <p><b>김덕봉</b></p>
+          <p>가격: <span class="assistant-price">10,000,000</span> 원</p>
+          <p>초당 수입 증가: <span class="assistant-income">50,000</span> 원</p>
+        
+          <p>고정 당선 확률: <span class="assistant-floor">6.0</span> %</p></div>
+        <button class="assistant-buy-button">구매</button>
+      </div>
+      <div class="menu-item assistant-item" data-id="kim-chundeok" data-cost="20000000" data-income="100000">
+        <div class="assistant-info">
+          <p><b>김춘덕</b></p>
+          <p>가격: <span class="assistant-price">20,000,000</span> 원</p>
+          <p>초당 수입 증가: <span class="assistant-income">100,000</span> 원</p>
+        
+          <p>고정 당선 확률: <span class="assistant-floor">10.0</span> %</p></div>
+        <button class="assistant-buy-button">구매</button>
+      </div>
+    </section>
+
+    <!-- 기부 탭 콘텐츠 -->
+
+    <section id="donate-tab" class="tab-content menu-section">
+      <h2>기부하기</h2>
+      <div class="menu-item">
+        <p>세이브 더 칠드런</p>
+        <p>가격: <span class="donate-price">500,000</span> 원</p>
+        <p>당선 확률 증가: <span class="donate-prob-increase">1</span> %</p>
+        <button class="donate-button" data-prob-increase="1" data-cost="500000">기부</button>
+      </div>
+      <div class="menu-item">
+        <p>굿네이버스</p>
+        <p>가격: <span class="donate-price">2,000,000</span> 원</p>
+        <p>당선 확률 증가: <span class="donate-prob-increase">5</span> %</p>
+        <button class="donate-button" data-prob-increase="5" data-cost="2000000">기부</button>
+      </div>
+    </section>
+
+    <!-- 방송국 탭 콘텐츠 -->
+    <section id="broadcast-tab" class="tab-content menu-section">
+      <h2>홍보하기</h2>
+      <div class="menu-item">
+        <p>예능 출연</p>
+        <p>가격: <span class="broadcast-price">1,000,000</span> 원</p>
+        <p>확률 변경: ±10%</p>
+        <button class="broadcast-button" data-cost="1000000">출연</button>
+      </div>
+    </section>
+
+    <!-- 주식 탭 콘텐츠 -->
+    <section id="stock-tab" class="tab-content menu-section">
+        <h2>주식</h2>
+        <div id="stock-list-header" class="stock-info">
+            <p><b>종목명</b></p>
+            <p><b>현재가</b></p>
+            <p><b>보유량</b></p>
+        </div>
+        <div class="stock-item" data-index="0">
+            <div class="stock-info">
+                <p>테슬라</p>
+                <p><span class="stock-price"></span> 원</p>
+                <p><span class="stock-quantity"></span> 주</p>
+            </div>
+            <div class="stock-chart-container">
+                <canvas class="stock-chart" width="400" height="100"></canvas>
+            </div>
+            <div class="stock-actions">
+                <input type="number" class="stock-buy-quantity" value="1" min="1">
+                <button class="buy-btn">구매</button>
+                <button class="buy-all-btn">모두 구매</button>
+                <input type="number" class="stock-sell-quantity" value="1" min="1">
+                <button class="sell-btn">판매</button>
+                <button class="sell-all-btn">모두 판매</button>
+            </div>
+        </div>
+        <div class="stock-item" data-index="1">
+            <div class="stock-info">
+                <p>삼성</p>
+                <p><span class="stock-price"></span> 원</p>
+                <p><span class="stock-quantity"></span> 주</p>
+            </div>
+            <div class="stock-chart-container">
+                <canvas class="stock-chart" width="400" height="100"></canvas>
+            </div>
+            <div class="stock-actions">
+                <input type="number" class="stock-buy-quantity" value="1" min="1">
+                <button class="buy-btn">구매</button>
+                <button class="buy-all-btn">모두 구매</button>
+                <input type="number" class="stock-sell-quantity" value="1" min="1">
+                <button class="sell-btn">판매</button>
+                <button class="sell-all-btn">모두 판매</button>
+            </div>
+        </div>
+        <div class="stock-item" data-index="2">
+            <div class="stock-info">
+                <p>NVIDIA</p>
+                <p><span class="stock-price"></span> 원</p>
+                <p><span class="stock-quantity"></span> 주</p>
+            </div>
+            <div class="stock-chart-container">
+                <canvas class="stock-chart" width="400" height="100"></canvas>
+            </div>
+            <div class="stock-actions">
+                <input type="number" class="stock-buy-quantity" value="1" min="1">
+                <button class="buy-btn">구매</button>
+                <button class="buy-all-btn">모두 구매</button>
+                <input type="number" class="stock-sell-quantity" value="1" min="1">
+                <button class="sell-btn">판매</button>
+                <button class="sell-all-btn">모두 판매</button>
+            </div>
+        </div>
+        <div class="stock-item" data-index="3">
+            <div class="stock-info">
+                <p>넥슨</p>
+                <p><span class="stock-price"></span> 원</p>
+                <p><span class="stock-quantity"></span> 주</p>
+            </div>
+            <div class="stock-chart-container">
+                <canvas class="stock-chart" width="400" height="100"></canvas>
+            </div>
+            <div class="stock-actions">
+                <input type="number" class="stock-buy-quantity" value="1" min="1">
+                <button class="buy-btn">구매</button>
+                <button class="buy-all-btn">모두 구매</button>
+                <input type="number" class="stock-sell-quantity" value="1" min="1">
+                <button class="sell-btn">판매</button>
+                <button class="sell-all-btn">모두 판매</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 뉴스 메뉴 탭 -->
+    <section id="news-menu-tab" class="tab-content menu-section">
+  <h2>뉴스</h2>
+  <p>방송국을 선택해 뉴스를 확인하세요.</p>
+  <div class="menu-item news-channel" data-id="KHW" data-cost="5000000" data-cooldown="600">
+    <p><b>KHW</b> — 전체 기업 뉴스</p>
+    <p>비용: <span>5,000,000</span>원 | 쿨타임: <span class="cooldown-badge" data-cooldown-text="KHW">준비됨</span></p>
+    <button class="news-view-btn">보기</button>
+  </div>
+  <div class="menu-item news-channel" data-id="PSH" data-cost="3000000" data-cooldown="300">
+    <p><b>PSH</b> — 2개 기업 뉴스</p>
+    <p>비용: <span>3,000,000</span>원 | 쿨타임: <span class="cooldown-badge" data-cooldown-text="PSH">준비됨</span></p>
+    <button class="news-view-btn">보기</button>
+  </div>
+  <div class="menu-item news-channel" data-id="SBX" data-cost="2000000" data-cooldown="180">
+    <p><b>SBX</b> — 1개 기업 뉴스</p>
+    <p>비용: <span>2,000,000</span>원 | 쿨타임: <span class="cooldown-badge" data-cooldown-text="SBX">준비됨</span></p>
+    <button class="news-view-btn">보기</button>
+  </div>
+</section>
+
+    <!-- 암살 탭 콘텐츠 -->
+
+    <!-- 대선 버튼 -->
+    <button id="election-button" disabled>대선 출마: <span id="election-cost">10,000,000</span> 원</button>
+
+    <!-- 결과 팝업 -->
+    <div id="result-popup" class="hidden">
+      <div class="popup-content">
+        <p id="result-message"></p>
+        <button id="close-popup">닫기</button>
+      </div>
+    </div>
+
+    <!-- 주식 뉴스 팝업 -->
+    <div id="news-popup" class="hidden">
+        <div class="news-popup-content">
+            <h2>오늘의 기사</h2>
+            <ul id="news-list" class="news-list">
+                <!-- 뉴스 항목이 여기에 동적으로 추가됩니다 -->
+            </ul>
+            <button id="close-news-popup">닫기</button>
+        </div>
+    </div>
+
+    <!-- 토론 알림 팝업 -->
+    <div id="debate-popup" class="hidden">
+      <div class="debate-popup-content">
+        <p><strong>긴급 속보:</strong> 대선 토론회 참가 요청이 들어왔습니다.</p>
+        <p>참여하시겠습니까? (성공 확률 50%)</p>
+        <p><strong>결과:</strong> 성공 시 당선 확률 20% 상승, 실패 시 20% 하락</p>
+        <div class="button-container">
+          <button class="accept-btn">참여</button>
+          <button class="deny-btn">거절</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 스캔들 알림 팝업 -->
+    <div id="scandal-popup" class="hidden">
+      <div class="scandal-popup-content">
+        <p id="scandal-message"><strong>긴급 속보:</strong> <br>당신과 관련된 의혹이 보도되었습니다.</p>
+        <p>해명하려면 10,000,000원을 지출해야 합니다. (당선 확률 변동 없음)</p>
+        <p>무시할 경우 당선 확률이 20% 하락합니다.</p>
+        <div class="button-container">
+          <button class="resolve-btn">해명 (10,000,000원)</button>
+          <button class="ignore-btn">무시</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 게임 상태 변수
+    let currentMoney = 0;
+    let incomePerSecond = 0;
+    let clickIncome = 100;
+    let electionCost = 10000000;
+    let floorProbability = 0; // 암살로 쌓이는 고정 최소 확률
+    let variableProbability = 0; // 스캔들, 토론 등 변동 확률
+    let winProbability = 0;
+    let eventMessageTimeout;
+    let pendingNewsEffect = null; // 뉴스로 인한 주가 변화를 저장하는 변수
+    let newsTimer = 0; // 뉴스가 적용될 때까지의 타이머
+    let assassinationCandidateCount = 0; // '다른 후보 암살' 구매 횟수
+    let assassinationPoliticianCount = 0; // '마음에 안 드는 정치인 암살' 구매 횟수
+
+    const UPDATE_INTERVAL = 1000; // 1초
+    const DEBATE_INTERVAL = 10 * 60 * 1000; // 10분
+    const SCANDAL_INTERVAL = 5 * 60 * 1000; // 5분
+    const NEWS_DELAY = 20; // 20초 후 주가에 반영
+    const PROBABILITY_DECAY_RATE = 1; // 1%
+    const PROBABILITY_DECAY_INTERVAL = 15000; // 15초
+    const INCOME_CAP = 100000; // 수입 상한선
+    const NEWS_CHECK_INTERVAL = 60 * 1000; // 1분마다 새로운 뉴스 생성
+    const MIN_STOCK_PRICE = 100000; // 최소 주가
+    const MAX_STOCK_PRICE = 5000000; // 최대 주가
+    const MAX_ASSASSINATION_CANDIDATE = 6;
+    const MAX_ASSASSINATION_POLITICIAN = 8;
+
+    // HTML 요소
+    const currentMoneyEl = document.getElementById("current-money");
+    const clickIncomeEl = document.getElementById("click-income");
+    const incomePerSecondEl = document.getElementById("income-per-second");
+    const incomeCapStatusEl = document.getElementById("income-cap-status");
+    const winProbabilityEl = document.getElementById("win-probability");
+    const gameArea = document.getElementById("game-area");
+    // === Typing GIF + Nudge for main character ===
+    const characterImg = document.querySelector('.character-image');
+    const IDLE_SRC = characterImg ? characterImg.getAttribute('src') : '';
+    const TYPING_SRC = './images/typing_3frames_sharedpalette_dither.gif';
+    let isTyping = false;
+    let typingHoldTimer = null;
+    function startTyping(){
+      if (!characterImg) return;
+      if (typingHoldTimer){ clearTimeout(typingHoldTimer); typingHoldTimer = null; }
+      if (!isTyping){
+        characterImg.src = TYPING_SRC;
+        characterImg.classList.add('typing'); isTyping = true;
+      }
+    }
+    function stopTyping(){
+      if (!characterImg) return;
+      if (typingHoldTimer) clearTimeout(typingHoldTimer);
+      typingHoldTimer = setTimeout(()=>{
+        characterImg.src = IDLE_SRC;
+        characterImg.classList.remove('typing'); isTyping = false;
+      }, 120);
+    }
+    function nudgeCharacter(){
+      if (!characterImg) return;
+      characterImg.classList.remove('nudge');
+      void characterImg.offsetWidth; // restart animation
+      characterImg.classList.add('nudge');
+    }
+    ['mousedown','touchstart'].forEach(ev => gameArea.addEventListener(ev, startTyping));
+    ['mouseup','mouseleave','touchend','touchcancel'].forEach(ev => gameArea.addEventListener(ev, stopTyping));
+
+const buyButtons = document.querySelectorAll(".buy-button");
+    const buyMenuItems = document.querySelectorAll(".menu-item[data-index]");
+    const donateButtons = document.querySelectorAll(".donate-button");
+    const broadcastButton = document.querySelector(".broadcast-button");
+    const electionButton = document.getElementById("election-button");
+    const electionCostEl = document.getElementById("election-cost");
+    const resultPopup = document.getElementById("result-popup");
+    const resultMessageEl = document.getElementById("result-message");
+    const closePopupBtn = document.getElementById("close-popup");
+    const debatePopup = document.getElementById("debate-popup");
+    const acceptBtn = document.querySelector(".accept-btn");
+    const denyBtn = document.querySelector(".deny-btn");
+    const scandalPopup = document.getElementById("scandal-popup");
+    const scandalMessageEl = document.getElementById("scandal-message");
+    const resolveBtn = document.querySelector(".resolve-btn");
+    const ignoreBtn = document.querySelector(".ignore-btn");
+    const eventMessageEl = document.getElementById("event-message");
+    const tabButtons = document.querySelectorAll(".tab-button");
+    const tabContents = document.querySelectorAll(".tab-content");
+    const newsPopup = document.getElementById("news-popup");
+    const newsListEl = document.getElementById("news-list");
+    const openNewsPopupBtn = document.getElementById("open-news-popup");
+    const closeNewsPopupBtn = document.getElementById("close-news-popup");
+    const assassinateButtons = document.querySelectorAll(".assassinate-button");
+    const candidateAssassinateInfoEl = document.getElementById("candidate-assassinate-info");
+    const politicianAssassinateInfoEl = document.getElementById("politician-assassinate-info");
+    
+    // 건물 초당 수입 텍스트 요소
+    const buildingIncomeTexts = document.querySelectorAll(".building-income-text");
+
+    // 주식 관련 HTML 요소
+    const stockItems = document.querySelectorAll(".stock-item");
+
+    // 부동산 데이터
+    const realEstateItems = [
+      { name: "원룸", basePrice: 10000, currentPrice: 10000, incomeIncrease: 100, clickIncomeIncrease: 100, purchased: false, buildingId: "building-0" },
+      { name: "아파트", basePrice: 50000, currentPrice: 50000, incomeIncrease: 500, clickIncomeIncrease: 500, purchased: false, buildingId: "building-1" },
+      { name: "상가 건물", basePrice: 200000, currentPrice: 200000, incomeIncrease: 2000, clickIncomeIncrease: 2000, purchased: false, buildingId: "building-2" },
+      { name: "고층 빌딩", basePrice: 1000000, currentPrice: 1000000, incomeIncrease: 10000, clickIncomeIncrease: 10000, purchased: false, buildingId: "building-3" }
+    ];
+
+    // 주식 데이터
+    const stocks = [
+        { name: "테슬라", price: 1000000, history: [1000000], volatility: 0.05, owned: 0 },
+        { name: "삼성", price: 1000000, history: [1000000], volatility: 0.02, owned: 0 },
+        { name: "NVIDIA", price: 1000000, history: [1000000], volatility: 0.1, owned: 0 },
+        { name: "넥슨", price: 1000000, history: [1000000], volatility: 0.03, owned: 0 }
+    ];
+
+    // 주식 관련 뉴스 데이터
+    const stockNews = {
+        '테슬라': [
+            { title: '테슬라, 혁신적인 자율주행 기술 공개', content: '테슬라가 차세대 자율주행 기술을 발표했습니다. 이 기술은 운전 방식에 대한 새로운 기준을 제시할 것으로 보입니다.', effect: 1.25 },
+            { title: '테슬라, 기가팩토리 확장 계획 발표', content: '테슬라가 글로벌 생산량을 두 배로 늘리기 위한 공장 확장 계획을 공식적으로 발표했습니다. 시장의 기대가 모이고 있습니다.', effect: 1.20 },
+            { title: '테슬라, AI 기술 특허 다수 획득', content: '테슬라가 인공지능 관련 핵심 특허를 확보했습니다. 이는 장기적인 기술 경쟁력 강화에 기여할 것으로 보입니다.', effect: 1.15 },
+            { title: '테슬라, 일부 차량 모델에서 중대한 결함 발견', content: '최근 출시된 일부 모델에서 배터리 관련 문제가 발견되어 회수가 진행될 예정입니다. 소비자들의 신뢰가 흔들릴 수 있습니다.', effect: 0.75 },
+            { title: '테슬라 CEO의 SNS 활동에 대한 시장의 우려', content: '테슬라 CEO의 최근 소셜 미디어 발언들이 시장에 불확실성을 더하고 있습니다. 투자자들의 반응이 주목됩니다.', effect: 0.80 },
+            { title: '테슬라, 차세대 기술 개발에 예상치 못한 지연 발생', content: '핵심 기술 개발 일정이 예상보다 늦어지고 있습니다. 경쟁사들이 이 빈틈을 노릴 수 있다는 분석이 나오고 있습니다.', effect: 0.85 }
+        ],
+        '삼성': [
+            { title: '삼성, 차세대 반도체 공정 양산 성공', content: '삼성전자가 첨단 반도체 공정을 성공적으로 양산하기 시작했습니다. 이는 글로벌 반도체 시장에서의 입지를 강화할 것입니다.', effect: 1.30 },
+            { title: '삼성, 신규 스마트폰 디자인 호평', content: '삼성전자의 새로운 플래그십 스마트폰 디자인이 소비자들로부터 긍정적인 평가를 받고 있습니다. 사전 예약 판매량도 높은 수준을 기록하고 있습니다.', effect: 1.25 },
+            { title: '삼성, 미국에 대규모 공장 건설 발표', content: '삼성이 미국 정부의 정책 지원을 등에 업고 대규모 반도체 생산 시설 투자를 발표했습니다. 장기적인 성장 동력을 확보했다는 평가입니다.', effect: 1.20 },
+            { title: '삼성 스마트폰, 연이은 발열 문제 보고', content: '최근 출시된 삼성 스마트폰에서 고질적인 발열 문제가 지속적으로 보고되고 있습니다. 소비자 불만이 증가하고 있습니다.', effect: 0.70 },
+            { title: '삼성, 주요 수출국에서의 판매량 감소', content: '삼성의 주요 시장인 중국에서의 판매 실적이 지속적으로 부진한 것으로 나타났습니다. 이는 전반적인 실적에 영향을 줄 수 있습니다.', effect: 0.75 },
+            { title: '삼성, 핵심 인력의 경쟁사 이직 소문', content: '삼성의 핵심 개발 인력 일부가 경쟁사로 이직했다는 소문이 돌고 있습니다. 이는 기술 유출에 대한 우려를 낳고 있습니다.', effect: 0.80 }
+        ],
+        'NVIDIA': [
+            { title: 'NVIDIA, AI 반도체 수요 폭발적 증가', content: 'NVIDIA의 인공지능용 반도체에 대한 수요가 예상치를 크게 웃돌고 있습니다. 이는 데이터 센터 시장의 성장과 관련이 깊습니다.', effect: 1.35 },
+            { title: 'NVIDIA, 데이터 센터 솔루션 신제품 출시', content: 'NVIDIA가 데이터 센터의 효율성을 극대화하는 새로운 하드웨어와 소프트웨어 솔루션을 공개했습니다. 시장의 반응이 뜨겁습니다.', effect: 1.30 },
+            { title: 'NVIDIA, 신형 게이밍 GPU 출시 예고', content: 'NVIDIA가 전례 없는 성능의 신형 게이밍 GPU를 발표할 예정입니다. 전 세계 게이머들의 관심이 집중되고 있습니다.', effect: 1.25 },
+            { title: 'NVIDIA, 경쟁사의 신제품 성능 발표에 긴장', content: '경쟁사가 NVIDIA의 주력 제품보다 우수한 성능의 신제품을 선보였습니다. 시장 점유율 경쟁이 심화될 것으로 보입니다.', effect: 0.65 },
+            { title: 'NVIDIA, 암호화폐 시장의 침체 여파로 인한 실적 우려', content: '암호화폐 채굴에 사용되던 GPU에 대한 수요가 급감했습니다. 이는 NVIDIA의 단기적인 매출에 영향을 미칠 수 있습니다.', effect: 0.70 },
+            { title: 'NVIDIA, 공급망 불안정으로 인한 생산량 감소', content: '글로벌 공급망 이슈로 인해 GPU 생산에 차질이 발생했습니다. 주문량이 많음에도 불구하고 공급이 원활하지 못한 상황입니다.', effect: 0.75 }
+        ],
+        '넥슨': [
+            { title: '넥슨, 신규 모바일 게임 출시 후 연일 기록 갱신', content: '넥슨이 최근 출시한 모바일 게임이 각종 앱스토어에서 매출 순위 1위를 기록하고 있습니다. 새로운 흥행작으로 평가받고 있습니다.', effect: 1.20 },
+            { title: '넥슨, 고전 게임 IP의 성공적인 리메이크', content: '넥슨이 과거의 인기 게임을 현대적인 감각으로 재해석하여 성공을 거두었습니다. 기존 팬들과 신규 유저 모두에게 좋은 반응을 얻고 있습니다.', effect: 1.15 },
+            { title: '넥슨, 글로벌 게임 스튜디오 인수 계약 체결', content: '넥슨이 해외의 유망한 게임 개발사를 인수했습니다. 이는 글로벌 시장 확장 전략의 일환으로 보입니다.', effect: 1.10 },
+            { title: '넥슨, 게임 내 시스템 변경으로 유저 반발 심화', content: '최근 게임 내 확률형 아이템과 관련된 시스템 변경으로 인해 유저들의 불만이 폭발하고 있습니다. 일부 유저는 집단 행동을 예고했습니다.', effect: 0.80 },
+            { title: '넥슨, 신규 프로젝트 개발 중단 소식', content: '기대를 모았던 대형 신작 게임의 개발이 갑작스럽게 중단되었습니다. 이는 회사의 미래 성장 동력에 대한 우려를 낳고 있습니다.', effect: 0.85 },
+            { title: '넥슨, 게임 서비스 관련 중대한 서버 장애 발생', content: '넥슨의 주요 게임에서 장시간 접속 불가능한 서버 장애가 발생했습니다. 이는 유저들에게 큰 불편을 초래했습니다.', effect: 0.90 }
+        ]
+    };
+    let dailyNews = []; // 매일 생성되는 기사 목록
+
+    // 게임 상태 업데이트 함수
+    function updateStatus() {
+        currentMoneyEl.textContent = currentMoney.toLocaleString();
+        clickIncomeEl.textContent = clickIncome.toLocaleString();
+        incomePerSecondEl.textContent = incomePerSecond.toLocaleString();
+        winProbability = floorProbability + variableProbability;
+        if (winProbability < floorProbability) winProbability = floorProbability;
+        if (winProbability > 100) winProbability = 100;
+        winProbabilityEl.textContent = Math.floor(winProbability);
+        
+        // 초당 수입 상한선 표시
+        if (incomePerSecond >= INCOME_CAP) {
+            incomeCapStatusEl.textContent = '';
+            incomeCapStatusEl.style.color = '#d9534f';
+        } else {
+            incomeCapStatusEl.textContent = '';
+        }
+
+        // 대선 버튼 활성화/비활성화
+        electionButton.disabled = currentMoney < electionCost;
+
+        // 암살 버튼 상태 업데이트
+        document.querySelectorAll('.assassinate-button').forEach(button => {
+            const cost = parseInt(button.dataset.cost);
+            const maxCount = parseInt(button.dataset.maxCount);
+            let currentCount = 0;
+            if (button.closest('.menu-item').dataset.id === 'assassinate-candidate') {
+                currentCount = assassinationCandidateCount;
+                candidateAssassinateInfoEl.textContent = `${currentCount} / ${maxCount} 회 구매`;
+            } else {
+                currentCount = assassinationPoliticianCount;
+                politicianAssassinateInfoEl.textContent = `${currentCount} / ${maxCount} 회 구매`;
+            }
+
+            button.disabled = currentMoney < cost || currentCount >= maxCount;
+        });
+    }
+
+    // 클릭 이벤트
+    gameArea.addEventListener("click", function(event) {
+        nudgeCharacter();
+        currentMoney += clickIncome;
+        updateStatus();
+        
+        // 클릭 수입 표시를 위한 플로팅 텍스트 생성
+        const floatingText = document.createElement('div');
+        floatingText.classList.add('click-income-text');
+        floatingText.textContent = `+${clickIncome.toLocaleString()}원`;
+        
+        floatingText.style.left = `${event.clientX - gameArea.getBoundingClientRect().left}px`;
+        floatingText.style.top = `${event.clientY - gameArea.getBoundingClientRect().top}px`;
+        
+        gameArea.appendChild(floatingText);
+        
+        // 애니메이션이 끝나면 요소 제거
+        floatingText.addEventListener('animationend', () => {
+            floatingText.remove();
+        });
+    });
+
+    // 초당 수입 계산 및 건물 수입 표시
+    setInterval(() => {
+        let incomeToAdd = incomePerSecond;
+        currentMoney += incomeToAdd;
+        updateStatus();
+        
+        // 뉴스 효과 적용 타이머 감소
+        if (pendingNewsEffect) {
+            newsTimer--;
+            if (newsTimer <= 0) {
+                applyNewsEffect(pendingNewsEffect);
+                pendingNewsEffect = null;
+                showEventMessage(`[긴급 속보] 기사 내용이 시장에 반영되어 ${pendingNewsEffect.stockName} 주가에 영향을 미쳤습니다!`);
+            }
+        }
+
+        // 건물이 구매된 경우 초당 수입 표시
+        realEstateItems.forEach((item, index) => {
+            if (item.purchased) {
+                // 새로운 플로팅 텍스트 생성
+                const floatingText = document.createElement('div');
+                floatingText.classList.add('click-income-text');
+                floatingText.textContent = `+${item.incomeIncrease.toLocaleString()}원`;
+
+                // 건물 위치를 기준으로 플로팅 텍스트 위치 설정
+                const buildingIcon = document.getElementById(item.buildingId);
+                const rect = buildingIcon.getBoundingClientRect();
+                
+                // 게임 영역을 기준으로 위치를 재계산
+                const gameAreaRect = gameArea.getBoundingClientRect();
+                
+                floatingText.style.left = `${rect.left + rect.width / 2 - gameAreaRect.left}px`;
+                floatingText.style.top = `${rect.top - gameAreaRect.top}px`;
+                
+                gameArea.appendChild(floatingText);
+                
+                floatingText.addEventListener('animationend', () => {
+                    floatingText.remove();
+                });
+            }
+        });
+
+    }, UPDATE_INTERVAL);
+
+    // 당선 확률 감소 (10초마다 1%): 고정확률은 깎이지 않고, 변동 확률만 감소
+    setInterval(() => {
+        variableProbability -= 1;
+        if (variableProbability < 0) variableProbability = 0;
+        updateStatus();
+    }, 10000);
+    // 5분마다 스캔들 이벤트 발생
+    setInterval(() => {
+        scandalMessageEl.textContent = `긴급 속보: 당신과 관련된 의혹이 보도되었습니다. 해명하려면 10,000,000원을 지출해야 합니다. (당선 확률 변동 없음) 무시할 경우 당선 확률이 20% 하락합니다.`;
+        scandalPopup.classList.remove("hidden");
+    }, 5 * 60 * 1000);
+
+    // 10분마다 토론 이벤트 발생
+    setInterval(() => {
+        debatePopup.classList.remove("hidden");
+    }, 10 * 60 * 1000);
+
+    // 주식 가격 업데이트
+    setInterval(() => {
+        updateStockPrices();
+    }, 5000); // 5초마다 변동
+
+    // 1분마다 새로운 뉴스 생성
+    setInterval(() => {
+      // (채널형 뉴스로 대체)
+    }, NEWS_CHECK_INTERVAL);
+
+
+    // 부동산 구매
+    buyButtons.forEach(button => {
+        button.addEventListener("click", (event) => {
+            const itemIndex = parseInt(event.target.closest(".menu-item").dataset.index);
+            const item = realEstateItems[itemIndex];
+            
+            if (currentMoney >= item.currentPrice && !item.purchased) {
+                currentMoney -= item.currentPrice;
+                incomePerSecond += item.incomeIncrease;
+                clickIncome += item.clickIncomeIncrease;
+                item.purchased = true; // 구매 완료 표시
+
+                // 건물 이미지 나타내기
+                const buildingIcon = document.getElementById(`building-${itemIndex}`);
+                buildingIcon.style.opacity = 1;
+                
+                updateStatus();
+                showEventMessage(`'${item.name}'을(를) 구매하여 초당 수입이 +${item.incomeIncrease.toLocaleString()}원 증가했습니다!`);
+                
+                // 구매 버튼 비활성화
+                event.target.disabled = true;
+                event.target.textContent = "구매 완료";
+            } else {
+                showEventMessage("돈이 부족합니다!");
+            }
+        });
+    });
+
+    // 기부하기 버튼
+    donateButtons.forEach(button => {
+        button.addEventListener("click", (event) => {
+            const cost = parseInt(event.target.dataset.cost);
+            const probIncrease = parseInt(event.target.dataset.probIncrease);
+            if (currentMoney >= cost) {
+                currentMoney -= cost;
+                floorProbability += probIncrease;
+                updateStatus();
+                showEventMessage(`기부금 ${cost.toLocaleString()}원 지출! 당선 확률이 ${probIncrease}% 증가했습니다.`);
+            } else {
+                showEventMessage("돈이 부족합니다!");
+            }
+        });
+    });
+
+    
+    // 방송국 출연 버튼 (±10% 변동, 바닥치 아래로는 내려가지 않음)
+    broadcastButton.addEventListener("click", () => {
+        const cost = 1000000;
+        if (currentMoney >= cost) {
+            currentMoney -= cost;
+            const change = Math.random() < 0.5 ? 10 : -10;
+            variableProbability += change;
+            if (variableProbability < 0) variableProbability = 0;
+            updateStatus();
+            showEventMessage(`방송 출연! 당선 확률이 ${change > 0 ? '+' : ''}${change}% ${change > 0 ? '상승' : '하락'}했습니다.`);
+        } else {
+            showEventMessage("돈이 부족합니다!");
+        }
+    });
+// 암살 버튼
+    assassinateButtons.forEach(button => {
+        button.addEventListener("click", (event) => {
+            const cost = parseInt(event.target.dataset.cost);
+            const probIncrease = parseInt(event.target.dataset.prob);
+            const maxCount = parseInt(event.target.dataset.maxCount);
+            const itemType = event.target.closest('.menu-item').dataset.id;
+            
+            let currentCount = (itemType === 'assassinate-candidate') ? assassinationCandidateCount : assassinationPoliticianCount;
+
+            if (currentMoney >= cost && currentCount < maxCount) {
+                currentMoney -= cost;
+                floorProbability += probIncrease;
+                
+                if (itemType === 'assassinate-candidate') {
+                    assassinationCandidateCount++;
+                    showEventMessage(`'다른 후보 암살'에 성공했습니다. 당선 확률이 ${probIncrease}% 상승했습니다!`);
+                } else {
+                    assassinationPoliticianCount++;
+                    showEventMessage(`'마음에 안 드는 정치인 암살'에 성공했습니다. 당선 확률이 ${probIncrease}% 상승했습니다!`);
+                }
+                
+                updateStatus();
+            } else if (currentCount >= maxCount) {
+                showEventMessage("최대 구매 횟수를 초과했습니다.");
+            } else {
+                showEventMessage("돈이 부족합니다!");
+            }
+        });
+    });
+
+    // 대선 출마
+    electionButton.addEventListener("click", () => {
+        if (currentMoney >= electionCost) {
+            currentMoney -= electionCost; // 대선 출마 비용 차감
+            updateStatus();
+            resultPopup.classList.remove("hidden");
+            if (winProbability >= 50) {
+                resultMessageEl.textContent = `🎉 축하합니다! 당선에 성공했습니다! 🎉`;
+            } else {
+                resultMessageEl.textContent = `😭 아쉽게도 낙선했습니다. 다음 기회를 노려보세요! 😭`;
+            }
+        } else {
+            showEventMessage("대선 출마에 필요한 돈이 부족합니다!");
+        }
+    });
+
+    // 결과 팝업 닫기
+    closePopupBtn.addEventListener("click", () => {
+        resultPopup.classList.add("hidden");
+    });
+
+    
+    // (채널형 뉴스로 변경됨) 기존 단일 뉴스 버튼은 요소 존재 시에만 바인딩
+    if (openNewsPopupBtn && closeNewsPopupBtn){
+      openNewsPopupBtn.addEventListener("click", ()=>{ renderNewsList(); newsPopup.classList.remove("hidden"); });
+      closeNewsPopupBtn.addEventListener("click", ()=>{ newsPopup.classList.add("hidden"); });
+    }
+    // 토론회 수락/거절 버튼
+    acceptBtn.addEventListener("click", () => {
+        let resultMessage;
+        if (Math.random() < 0.5) {
+            variableProbability += 20;
+            resultMessage = `👏 토론회에서 훌륭한 모습을 보여주었습니다! 당선 확률이 20% 상승합니다.`;
+        } else {
+            variableProbability -= 20;
+            if (variableProbability < 0) variableProbability = 0;
+            resultMessage = `😞 토론회에서 실수가 있었습니다. 당선 확률이 20% 하락합니다.`;
+        }
+        showEventMessage(resultMessage);
+        updateStatus();
+        debatePopup.classList.add("hidden");
+    });
+
+    denyBtn.addEventListener("click", () => {
+        variableProbability -= 20;
+        if (variableProbability < 0) variableProbability = 0;
+        showEventMessage("토론회 참여를 거절했습니다. 당선 확률이 20% 하락합니다.");
+        updateStatus();
+        debatePopup.classList.add("hidden");
+    });
+
+    // 스캔들 해명/무시 버튼
+    resolveBtn.addEventListener("click", () => {
+        if (currentMoney >= 10000000) {
+            currentMoney -= 10000000;
+            showEventMessage(`해명에 10,000,000원을 지출했습니다. 스캔들은 무사히 넘어갔습니다.`);
+            updateStatus();
+            scandalPopup.classList.add("hidden");
+        } else {
+            showEventMessage("해명 비용이 부족합니다!");
+        }
+    });
+
+    ignoreBtn.addEventListener("click", () => {
+        variableProbability -= 20;
+        if (variableProbability < 0) variableProbability = 0;
+        updateStatus();
+        showEventMessage(`스캔들을 무시하여 당선 확률이 20% 하락합니다. (현재: ${Math.floor(winProbability)}%)`);
+        scandalPopup.classList.add("hidden");
+    });
+
+    // 주식 가격 업데이트 로직
+    function updateStockPrices() {
+        stocks.forEach(stock => {
+            const priceChangeFactor = (Math.random() - 0.5) * stock.volatility * 4; // 변동폭 2배 증가
+            let newPrice = stock.price * (1 + priceChangeFactor);
+            // 주가 범위 제한
+            stock.price = Math.max(MIN_STOCK_PRICE, Math.floor(newPrice));
+            stock.history.push(stock.price);
+        });
+        updateStockUI();
+        updateStatus();
+    }
+
+    // 뉴스 효과 적용 함수
+    function applyNewsEffect(news) {
+        const stock = stocks.find(s => s.name === news.stockName);
+        if (stock) {
+            let newPrice = stock.price * news.effect;
+            // 주가 범위 제한
+            stock.price = Math.max(MIN_STOCK_PRICE, Math.floor(newPrice));
+            updateStockUI();
+            updateStatus();
+        }
+    }
+
+    // 주식 UI 업데이트
+    function updateStockUI() {
+        stockItems.forEach((item, index) => {
+            const stock = stocks[index];
+            const priceEl = item.querySelector(".stock-price");
+            const quantityEl = item.querySelector(".stock-quantity");
+            const chartCanvas = item.querySelector(".stock-chart");
+            
+            priceEl.textContent = stock.price.toLocaleString();
+            quantityEl.textContent = stock.owned.toLocaleString();
+            
+            drawChart(chartCanvas, stock.history);
+        });
+    }
+
+    // 주식 그래프 그리기
+    function drawChart(canvas, data) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        ctx.strokeStyle = '#5cb85c';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        
+        const maxDataPoints = 50;
+        const slicedData = data.slice(-maxDataPoints);
+        
+        const maxVal = Math.max(...slicedData);
+        const minVal = Math.min(...slicedData);
+        
+        const xStep = canvas.width / (slicedData.length - 1);
+        const yRange = maxVal - minVal;
+        
+        if (yRange === 0) {
+            ctx.moveTo(0, canvas.height / 2);
+            ctx.lineTo(canvas.width, canvas.height / 2);
+        } else {
+            slicedData.forEach((val, i) => {
+                const x = i * xStep;
+                const y = canvas.height - ((val - minVal) / yRange) * canvas.height;
+                if (i === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            });
+        }
+        ctx.stroke();
+    }
+
+    // 뉴스 생성 함수
+    function generateDailyNews() {
+        dailyNews = [];
+        const stockNames = Object.keys(stockNews);
+        const randomStockName = stockNames[Math.floor(Math.random() * stockNames.length)];
+        const newsList = stockNews[randomStockName];
+        const randomNews = newsList[Math.floor(Math.random() * newsList.length)];
+        
+        dailyNews.push({
+            stockName: randomStockName,
+            title: randomNews.title,
+            content: randomNews.content,
+            effect: randomNews.effect
+        });
+        
+        // 뉴스 효과를 지연시키기 위해 pendingNewsEffect에 저장
+        pendingNewsEffect = dailyNews[0];
+        newsTimer = NEWS_DELAY;
+        showEventMessage("새로운 주식 뉴스가 도착했습니다. 뉴스 탭에서 확인하세요!");
+    }
+
+    // 뉴스 목록 렌더링 함수
+    function renderNewsList() {
+        newsListEl.innerHTML = ''; // 기존 목록 초기화
+        dailyNews.forEach(news => {
+            const li = document.createElement('li');
+            li.classList.add('news-item');
+            li.innerHTML = `
+                <h4>${news.title}</h4>
+                <p>${news.content}</p>
+            `;
+            newsListEl.appendChild(li);
+        });
+    }
+
+    // 주식 구매/판매 버튼 이벤트 리스너
+    stockItems.forEach((item, index) => {
+        const stock = stocks[index];
+        const buyBtn = item.querySelector(".buy-btn");
+        const sellBtn = item.querySelector(".sell-btn");
+        const buyQuantityInput = item.querySelector(".stock-buy-quantity");
+        const sellQuantityInput = item.querySelector(".stock-sell-quantity");
+        const buyAllBtn = item.querySelector(".buy-all-btn");
+        const sellAllBtn = item.querySelector(".sell-all-btn");
+
+        buyBtn.addEventListener("click", () => {
+            const quantity = parseInt(buyQuantityInput.value);
+            if (currentMoney >= stock.price * quantity) {
+                currentMoney -= stock.price * quantity;
+                stock.owned += quantity;
+                updateStatus();
+                updateStockUI();
+                showEventMessage(`${stock.name} 주식 ${quantity}주를 구매했습니다.`);
+            } else {
+                showEventMessage("돈이 부족합니다!");
+            }
+        });
+
+        sellBtn.addEventListener("click", () => {
+            const quantity = parseInt(sellQuantityInput.value);
+            if (stock.owned >= quantity) {
+                currentMoney += stock.price * quantity;
+                stock.owned -= quantity;
+                updateStatus();
+                updateStockUI();
+                showEventMessage(`${stock.name} 주식 ${quantity}주를 판매했습니다.`);
+            } else {
+                showEventMessage("보유 주식이 부족합니다!");
+            }
+        });
+        
+        buyAllBtn.addEventListener("click", () => {
+            const quantity = Math.floor(currentMoney / stock.price);
+            if (quantity > 0) {
+                currentMoney -= stock.price * quantity;
+                stock.owned += quantity;
+                updateStatus();
+                updateStockUI();
+                showEventMessage(`${stock.name} 주식 ${quantity}주를 모두 구매했습니다.`);
+            } else {
+                showEventMessage("구매할 돈이 부족합니다!");
+            }
+        });
+
+        sellAllBtn.addEventListener("click", () => {
+            if (stock.owned > 0) {
+                currentMoney += stock.price * stock.owned;
+                const quantity = stock.owned;
+                stock.owned = 0;
+                updateStatus();
+                updateStockUI();
+                showEventMessage(`${stock.name} 주식 ${quantity}주를 모두 판매했습니다.`);
+            } else {
+                showEventMessage("판매할 주식이 없습니다!");
+            }
+        });
+    });
+
+    // 탭 기능
+    tabButtons.forEach(button => {
+        button.addEventListener("click", () => {
+            // 모든 탭 버튼과 콘텐츠에서 'active' 클래스 제거
+            tabButtons.forEach(btn => btn.classList.remove("active"));
+            tabContents.forEach(content => content.classList.remove("active"));
+            
+            // 클릭된 버튼과 해당 콘텐츠에 'active' 클래스 추가
+            const tabId = button.dataset.tab;
+            document.getElementById(tabId).classList.add("active");
+            button.classList.add("active");
+        });
+    });
+
+    // 이벤트 메시지 표시
+    function showEventMessage(message) {
+        clearTimeout(eventMessageTimeout);
+        eventMessageEl.textContent = message;
+        eventMessageEl.style.opacity = 1;
+        eventMessageTimeout = setTimeout(() => {
+            eventMessageEl.style.opacity = 0;
+        }, 3000);
+    }
+
+    // 초기화
+    updateStatus();
+    updateStockUI();
+    // (채널형 뉴스로 대체)
+  
+// ====== 새 뉴스 채널 & 트렌드 시스템 ======
+(function(){
+  const newsPopup = document.getElementById("news-popup");
+  const newsListEl = document.getElementById("news-list");
+  const closeNewsPopupBtn = document.getElementById("close-news-popup");
+  const tabButtons = document.querySelectorAll(".tab-button");
+  const tabContents = document.querySelectorAll(".tab-content");
+
+  if (tabButtons && tabButtons.forEach){
+    tabButtons.forEach(button => {
+      button.addEventListener("click", () => {
+        tabButtons.forEach(b=>b.classList.remove("active"));
+        tabContents.forEach(c=>c.classList.remove("active"));
+        const tabId = button.dataset.tab;
+        const target = document.getElementById(tabId);
+        if (target) target.classList.add("active");
+        button.classList.add("active");
+      });
+    });
+  }
+
+  const newsChannels = {
+    KHW: { cost: 5000000, cooldownSec: 600, nextReadyAt: 0 },
+    PSH: { cost: 3000000, cooldownSec: 300, nextReadyAt: 0 },
+    SBX: { cost: 2000000, cooldownSec: 180, nextReadyAt: 0 },
+  };
+
+  function mmss(ms){
+    if (ms<=0) return "준비됨";
+    const s = Math.ceil(ms/1000), m = Math.floor(s/60), sec = s%60;
+    return `${m}:${sec.toString().padStart(2,'0')}`;
+  }
+  function updateNewsChannelUI(){
+    const now = Date.now();
+    document.querySelectorAll('.news-channel').forEach(box=>{
+      const id = box.dataset.id;
+      const btn = box.querySelector('.news-view-btn');
+      const badge = document.querySelector(`.cooldown-badge[data-cooldown-text="${id}"]`);
+      const ch = newsChannels[id];
+      const remain = Math.max(0, ch.nextReadyAt - now);
+      if (badge) badge.textContent = mmss(remain);
+      const affordable = (typeof currentMoney!=='undefined') ? currentMoney >= ch.cost : true;
+      btn.disabled = remain>0 || !affordable;
+    });
+  }
+  setInterval(updateNewsChannelUI, 1000); updateNewsChannelUI();
+
+  const NEWS_READ_DELAY_MS = 10000;
+  const TREND_MIN_MS = 20000, TREND_MAX_MS = 40000;
+  function randTrendMs(){ return Math.floor(TREND_MIN_MS + Math.random()*(TREND_MAX_MS - TREND_MIN_MS)); }
+  const SPIKE_PROB = 0.5, SPIKE_UP = 1.25, SPIKE_DOWN = 0.75;
+
+  const activeTrends = {};
+  let currentNewsArticles = [];
+
+  function getStocks(){ try{ return window.stocks || stocks || []; }catch(e){ return []; } }
+  function getStockNews(){ try{ return window.stockNews || stockNews || {}; }catch(e){ return {}; } }
+
+  const origUpdate = window.updateStockPrices;
+  window.updateStockPrices = function(){
+    const S = getStocks();
+    if (!S.length){ origUpdate && origUpdate(); return; }
+    S.forEach(stock => {
+      let base = (Math.random() - 0.5) * stock.volatility * 4;
+      let bias = 0;
+      const tr = activeTrends[stock.name];
+      if (tr){
+        base *= 0.5;
+        bias = 0.03 * tr.direction;
+        tr.remainMs -= 5000;
+        if (tr.remainMs <= 0) delete activeTrends[stock.name];
+      }
+      let newPrice = stock.price * (1 + base + bias);
+      stock.price = Math.max(MIN_STOCK_PRICE, Math.floor(newPrice)); // 상한 제거
+      stock.history.push(stock.price);
+    });
+    if (typeof updateStockUI === "function") updateStockUI();
+    if (typeof updateStatus === "function") updateStatus();
+  };
+
+  function renderArticles(list){
+    if (!newsListEl) return;
+    newsListEl.innerHTML = '';
+    list.forEach(a=>{
+      const li = document.createElement('li');
+      li.className = 'news-item';
+      li.innerHTML = `<h4>[${a.stockName}] ${a.title}</h4><p>${a.content}</p>`;
+      newsListEl.appendChild(li);
+    });
+  }
+
+  function openChannelNews(id){
+    const names = getStocks().map(s=>s.name);
+    let pick = [];
+    if (id==='KHW') pick = names.slice();
+    else if (id==='PSH') { while (pick.length<2 && names.length){ const x = names[Math.floor(Math.random()*names.length)]; if(!pick.includes(x)) pick.push(x);} }
+    else if (id==='SBX') { if (names.length) pick = [names[Math.floor(Math.random()*names.length)]]; }
+
+    const articles = [];
+    const newsMap = getStockNews();
+    pick.forEach(n=>{
+      const list = newsMap[n] || [];
+      if (list.length){
+        const it = list[Math.floor(Math.random()*list.length)];
+        articles.push({ stockName:n, title:it.title, content:it.content, effect:it.effect, good:(it.effect>1) });
+      }
+    });
+    currentNewsArticles = articles;
+    renderArticles(articles);
+    if (newsPopup) newsPopup.classList.remove('hidden');
+  }
+
+  if (closeNewsPopupBtn){
+    closeNewsPopupBtn.addEventListener('click', ()=>{
+      if (newsPopup) newsPopup.classList.add('hidden');
+      const articles = currentNewsArticles.slice();
+      setTimeout(()=>{
+        const S = getStocks();
+        articles.forEach(a=>{
+          const s = S.find(z=>z.name===a.stockName);
+          if (!s) return;
+          if (Math.random() < SPIKE_PROB){
+            const factor = a.good ? SPIKE_UP : SPIKE_DOWN;
+            s.price = Math.max(MIN_STOCK_PRICE, Math.floor(s.price*factor));
+            s.history.push(s.price);
+          }
+          activeTrends[a.stockName] = { direction: a.good? +1 : -1, remainMs: randTrendMs() };
+          if (typeof showEventMessage==='function') showEventMessage(`[속보] ${a.stockName} 기사 이후 시장 반응이 시작되었습니다.`);
+        });
+        if (typeof updateStockUI==='function') updateStockUI();
+      }, NEWS_READ_DELAY_MS);
+    });
+  }
+
+  document.querySelectorAll('.news-channel .news-view-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const parent = btn.closest('.news-channel');
+      const id = parent.dataset.id;
+      const ch = newsChannels[id];
+      const now = Date.now();
+      if (now < ch.nextReadyAt) return;
+      if (typeof currentMoney!=='undefined' && currentMoney < ch.cost){
+        if (typeof showEventMessage==='function') showEventMessage('돈이 부족합니다!');
+        return;
+      }
+      if (typeof currentMoney!=='undefined') currentMoney -= ch.cost;
+      ch.nextReadyAt = now + ch.cooldownSec*1000;
+      if (typeof updateStatus==='function') updateStatus();
+      updateNewsChannelUI();
+      openChannelNews(id);
+    });
+  });
+})();
+// ====== 새 뉴스 채널 & 트렌드 시스템 끝 ======
+
+
+// ==== 비서 시스템 ====
+(function(){
+  const assistantItems = [
+    { id:'kim-chunbae',  name:'김춘배',   cost:1000000,  income:10000,  purchased:false, cls:'assistant-kim-chunbae' },
+    { id:'kim-deokbae',  name:'김덕배',   cost:5000000,  income:25000,  purchased:false, cls:'assistant-kim-deokbae' },
+    { id:'kim-deokbong', name:'김덕봉',   cost:10000000, income:50000,  purchased:false, cls:'assistant-kim-deokbong' },
+    { id:'kim-chundeok', name:'김춘덕',   cost:20000000, income:100000, purchased:false, cls:'assistant-kim-chundeok' },
+  ];
+
+  const assistantRowEl = document.getElementById('assistant-row');
+  const assistantButtons = document.querySelectorAll('.assistant-buy-button');
+
+  function spawnAssistantIcon(item){
+    if (!assistantRowEl) return;
+    const icon = document.createElement('div');
+    icon.className = 'assistant-icon ' + item.cls;
+    icon.dataset.id = item.id;
+    icon.title = item.name;
+    assistantRowEl.appendChild(icon);
+  }
+
+  function updateAssistantButtons(){
+    assistantButtons.forEach(btn => {
+      const parent = btn.closest('.assistant-item');
+      const id = parent.dataset.id;
+      const item = assistantItems.find(x => x.id===id);
+      btn.disabled = item.purchased || currentMoney < item.cost;
+      btn.textContent = item.purchased ? '구매 완료' : '구매';
+    });
+  }
+
+  assistantButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const parent = btn.closest('.assistant-item');
+      const id = parent.dataset.id;
+      const item = assistantItems.find(x => x.id===id);
+      if (!item || item.purchased) return;
+      if (currentMoney < item.cost){
+        if (typeof showEventMessage==='function') showEventMessage('돈이 부족합니다!');
+        return;
+      }
+      currentMoney -= item.cost;
+      incomePerSecond += item.income; // 상한선 없음
+      item.purchased = true;
+      spawnAssistantIcon(item);
+      if (typeof showEventMessage==='function') showEventMessage(`${item.name} 고용! 초당 수입이 ${item.income.toLocaleString()}원 증가했습니다.`);
+      if (typeof updateStatus==='function') updateStatus();
+      showAssistantTick(item); // 즉시 1번
+      updateAssistantButtons();
+    });
+  });
+
+  function showAssistantTick(item){
+    if (!assistantRowEl) return;
+    const icon = assistantRowEl.querySelector('.assistant-icon[data-id=\"' + item.id + '\"]');
+    if (!icon) return;
+    const bubble = document.createElement('div');
+    bubble.className = 'assistant-income-bubble';
+    bubble.textContent = '+' + item.income.toLocaleString() + '원';
+    icon.appendChild(bubble);
+    setTimeout(()=>{ if (bubble.parentNode) bubble.parentNode.removeChild(bubble); }, 850);
+    icon.classList.remove('nudge'); icon.style.animation='none'; void icon.offsetWidth; icon.style.animation=''; icon.classList.add('nudge'); icon.style.animation=''; icon.classList.add('nudge');
+  }
+  setInterval(()=>{
+    assistantItems.filter(x=>x.purchased).forEach(showAssistantTick);
+  }, 1000);
+
+  const __origUpdateStatus = typeof updateStatus==='function' ? updateStatus : null;
+  window.updateStatus = function(){
+    if (__origUpdateStatus) __origUpdateStatus();
+    updateAssistantButtons();
+  };
+  updateAssistantButtons();
+})();
+// ==== 비서 시스템 끝 ====
+
+
+// --- modal open state toggler (watch specific popup IDs) ---
+(function(){
+  const popupSelectors = ['#result-popup', '#news-popup', '#debate-popup', '#scandal-popup'];
+  function getPops(){ return popupSelectors.map(sel => document.querySelector(sel)).filter(Boolean); }
+  function isOpen(el){ return el && !el.classList.contains('hidden'); }
+  function update(){ document.body.classList.toggle('modal-open', getPops().some(isOpen)); }
+  const pops = getPops();
+  if (pops.length){
+    const mo = new MutationObserver(update);
+    pops.forEach(p=> mo.observe(p, {attributes:true, attributeFilter:['class']}));
+    update();
+  }
+  // Fallback: periodic check in case popups are created later
+  setInterval(update, 500);
+})();
+// --- end modal toggler ---
+
+
+// === auto nudge assistants every 1s ===
+function nudgeAssistants(){
+  document.querySelectorAll('.assistant-icon').forEach(el=>{
+    el.classList.remove('nudge');
+    void el.offsetWidth; // restart animation
+    el.classList.add('nudge');
+  });
+}
+setInterval(nudgeAssistants, 1000);
+
+</script>
+<div class="modal-backdrop"></div>
+</body>
+</html>
